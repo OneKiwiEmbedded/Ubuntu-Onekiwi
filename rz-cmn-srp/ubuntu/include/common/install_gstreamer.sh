@@ -42,6 +42,16 @@ install_gstreamer() {
 	sudo rsync -avl $wic_rootfs/usr/lib/libomxr* $rootfs/usr/lib/aarch64-linux-gnu/
 	sudo rsync -avl $wic_rootfs/usr/lib/libuvcs* $rootfs/usr/lib/aarch64-linux-gnu/
 
+	# OneKiwi: OMX decoders (libomxr_mc_h264d/h265d) need libdrp_api.so. The prebuilt lib uses
+	# "/usr/lib/libdrp_api.so" as its DRP shared-memory key, so it must stay in /usr/lib
+	# (else "Failed to get token of DRP share memory"). Firmware /boot/Codec_Bin.bin comes with /boot.
+	if [ -e $wic_rootfs/usr/lib/libdrp_api.so ]; then
+		sudo cp -p $wic_rootfs/usr/lib/libdrp_api.so $rootfs/usr/lib/
+		[ -e $wic_rootfs/usr/include/drp_api.h ] && sudo cp -p $wic_rootfs/usr/include/drp_api.h $rootfs/usr/include/
+	else
+		echo "WARNING: libdrp_api.so not found in Yocto rootfs (drp-lib not installed?), OMX decoders will fail"
+	fi
+
 	#----------------------------porting vspm----------------------------
 	# cp $wic_rootfs/usr/local/include/fdp_drv.h  $rootfs/usr/local/include/
 	# cp $wic_rootfs/usr/local/include/isu_drv.h  $rootfs/usr/local/include/
