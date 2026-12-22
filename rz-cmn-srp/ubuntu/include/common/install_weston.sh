@@ -41,6 +41,9 @@ sudo chroot $work_dir /bin/bash <<'EOF'
 	sudo ln -s  /usr/bin/openvt.kbd /usr/bin/openvt
 
 	sudo apt-get install libinput-dev libpixman-1-dev libxkbcommon-dev libcairo-dev libpango1.0-dev  kmod  rsync -y
+
+	# OneKiwi: weston from Yocto links libseat.so.1 (not in ubuntu-base)
+	sudo apt-get install libseat1 -y
 	set +x
 
 	exit
@@ -162,6 +165,38 @@ EOF
 	# sudo cp -pr $wic_rootfs/usr/lib/mali_wayland $rootfs/usr/lib/aarch64-linux-gnu  
 	# sudo cp -pr $wic_rootfs/usr/lib/mali_fbdev $rootfs/usr/lib/aarch64-linux-gnu 
 	sudo cp -d $wic_rootfs/usr/lib/libmali.so* $rootfs/usr/lib/aarch64-linux-gnu/ 2>/dev/null || true
+
+	#----------------------------OneKiwi: Mali GPU stack in /opt/mali-egl----------------------------
+	# libmali.so above is only a symlink to mali_wayland/libmali.so, so weston fell back to
+	# llvmpipe (4K preview ~1 fps). Keep the full Yocto Mali set in its own dir and start
+	# weston through /usr/bin/weston-mali (tested on onekiwi-rzv2h-8gb: GL renderer Mali-G31).
+	if [ -e $wic_rootfs/usr/lib/mali_wayland/libmali.so ]; then
+		sudo mkdir -p $rootfs/opt/mali-egl
+		sudo cp -a $wic_rootfs/usr/lib/mali_wayland $rootfs/opt/mali-egl/
+		sudo cp -a $wic_rootfs/usr/lib/libmali.so* $wic_rootfs/usr/lib/libEGL.so* $wic_rootfs/usr/lib/libGLES*.so* \
+			$wic_rootfs/usr/lib/libgbm.so* $wic_rootfs/usr/lib/libwayland-egl.so* $rootfs/opt/mali-egl/
+		sudo chown -R root:root $rootfs/opt/mali-egl
+	else
+		echo "WARNING: $wic_rootfs/usr/lib/mali_wayland/libmali.so not found, weston will use llvmpipe"
+	fi
+
+	sudo tee $rootfs/usr/bin/weston-mali > /dev/null <<'WESTON_MALI'
+#!/bin/sh
+# Start weston on the Mali GPU (OneKiwi RZ/V2H Ubuntu). Extra args are passed to weston.
+export XDG_RUNTIME_DIR=${XDG_RUNTIME_DIR:-/run/user/0}
+mkdir -p "$XDG_RUNTIME_DIR" && chmod 700 "$XDG_RUNTIME_DIR"
+export LD_LIBRARY_PATH=/opt/mali-egl:/usr/lib/aarch64-linux-gnu/weston${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}
+export LIBSEAT_BACKEND=${LIBSEAT_BACKEND:-builtin}
+exec weston --backend=drm-backend.so --idle-time=0 --socket=wayland-0 "$@"
+WESTON_MALI
+	sudo chmod 755 $rootfs/usr/bin/weston-mali
+
+	#----------------------------OneKiwi: weston module paths----------------------------
+	# weston from Yocto looks for modules in /usr/lib/libweston-13 and /usr/lib/weston,
+	# but they are copied to /usr/lib/aarch64-linux-gnu above.
+	for d in $(cd $rootfs/usr/lib/aarch64-linux-gnu && ls -d libweston-* weston 2>/dev/null); do
+		[ -e $rootfs/usr/lib/$d ] || sudo ln -s aarch64-linux-gnu/$d $rootfs/usr/lib/$d
+	done
 
 	#----------------------------porting gpu ko----------------------------
 	# sudo mkdir $rootfs/lib/modules

@@ -111,6 +111,8 @@ install_gstreamer() {
 	#----------------------------porting gstreamer1.0-omx----------------------------
 	#etc 
 	sudo cp -p $wic_rootfs/etc/xdg/gstomx.conf $rootfs/etc/xdg/
+	# OneKiwi: libomxr* are installed in /usr/lib/aarch64-linux-gnu, fix core-name (else no omxh264/h265 elements)
+	sudo sed -i 's#=/usr/lib/libomxr_core.so#=/usr/lib/aarch64-linux-gnu/libomxr_core.so#' $rootfs/etc/xdg/gstomx.conf
 
 	#lib
 	sudo rsync -avl $wic_rootfs/usr/lib/gstreamer-1.0/libgstomx.so $rootfs/usr/lib/aarch64-linux-gnu/gstreamer-1.0/
@@ -161,6 +163,27 @@ install_gstreamer() {
 	#----------------------------porting v4l2-init----------------------------
 	sudo rsync -avl $wic_rootfs/home/root/v4l2* $rootfs/home/root/
 	sudo rsync -avl $wic_rootfs/home/root/v4l2* $rootfs/root/
+
+	#----------------------------OneKiwi: RZ/V2H ISP (meta-rz-isp)----------------------------
+	# v2h-isp-scripts installs v4l2-init.sh into /root (not /home/root)
+	if sudo test -f $wic_rootfs/root/v4l2-init.sh; then
+		sudo cp -p $wic_rootfs/root/v4l2-init.sh $rootfs/root/
+	fi
+	# Ubuntu /bin/sh is dash, the script needs bash
+	if sudo test -f $rootfs/root/v4l2-init.sh; then
+		sudo sed -i '1s|^#!.*|#!/bin/bash|' $rootfs/root/v4l2-init.sh
+	else
+		echo "WARNING: v4l2-init.sh not found in Yocto rootfs (v2h-isp-scripts not installed?)"
+	fi
+	# ISP firmware runner (prebuilt, ELF interpreter /lib64/ld-linux-aarch64.so.1)
+	if ls $wic_rootfs/usr/bin/mali_iv021_isp*.elf > /dev/null 2>&1; then
+		sudo cp -p $wic_rootfs/usr/bin/mali_iv021_isp*.elf $rootfs/usr/bin/
+	else
+		echo "WARNING: mali_iv021_isp*.elf not found in Yocto rootfs (v2h-isp-driver not installed?)"
+	fi
+	sudo mkdir -p $rootfs/lib64
+	[ -e $rootfs/lib64/ld-linux-aarch64.so.1 ] || \
+		sudo ln -s /lib/aarch64-linux-gnu/ld-linux-aarch64.so.1 $rootfs/lib64/ld-linux-aarch64.so.1
 	#a52
 	# sudo rsync -avl $wic_rootfs/usr/include/a52dec $rootfs/usr/include/
 	# sudo rsync -avl $wic_rootfs/usr/lib/liba52* $rootfs/usr/lib/aarch64-linux-gnu/
