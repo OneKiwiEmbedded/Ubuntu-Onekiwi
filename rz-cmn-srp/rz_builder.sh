@@ -699,13 +699,12 @@ add_layer() {
 	layer_path="${RZ_TARGET_DIR}/${layer}"
 	# Control flag to handle the dependencies of meta-rz-codecs in meta-renesas
 	case "${layer_path}" in */meta-rz-codecs) RZ_FEATURE_CODEC="True" ;; esac
+    local bblayers_conf="${AUTO_CONF_FILE%/*}/bblayers.conf"
 
 	# If this is a real layer (has conf/layer.conf) add it
 	if [ -f "${layer_path}/conf/layer.conf" ]; then
-		if ! bitbake-layers show-layers 2>/dev/null | grep -Fq "${layer_path}"; then
-			if ! bitbake-layers add-layer "${layer_path}" >/dev/null 2>&1; then
-				log_warning "Failed to add layer ${layer}"
-			fi
+		if ! grep -Fq "${layer_path}" "${bblayers_conf}" 2>/dev/null; then
+			echo "BBLAYERS += \"${layer_path}\"" >> "${bblayers_conf}"
 		fi
 	# If this is a folder that contains sub-layers, add every child layer under it
 	elif [ -d "${layer_path}" ]; then
@@ -715,11 +714,8 @@ add_layer() {
 			[ -f "${child_conf}" ] || continue
 			found=1
 			child="${child_conf%/conf/layer.conf}"
-			if ! bitbake-layers show-layers 2>/dev/null | grep -Fq "${child}"; then
-				local out
-				if ! out=$(bitbake-layers add-layer "${child}" 2>&1); then
-					log_warning "Failed to add layer ${child}: ${out}"
-				fi
+			if ! grep -Fq "${child}" "${bblayers_conf}" 2>/dev/null; then
+				echo "BBLAYERS += \"${child}\"" >> "${bblayers_conf}"
 			fi
 			case "${child}" in */meta-rz-codecs) RZ_FEATURE_CODEC="True" ;; esac
 		done
@@ -736,14 +732,11 @@ remove_layer() {
 	layer_path="${RZ_TARGET_DIR}/${layer}"
 	# Control flag to handle the dependencies of meta-rz-codecs in meta-renesas
 	case "${layer_path}" in */meta-rz-codecs) RZ_FEATURE_CODEC="False" ;; esac
+    local bblayers_conf="${AUTO_CONF_FILE%/*}/bblayers.conf"
 
 	# If this is a real layer (has conf/layer.conf) remove it
 	if [ -f "${layer_path}/conf/layer.conf" ]; then
-		if bitbake-layers show-layers 2>/dev/null | grep -Fq "${layer_path}"; then
-			if ! bitbake-layers remove-layer "${layer_path}" >/dev/null 2>&1; then
-				log_warning "Failed to remove layer ${layer}"
-			fi
-		fi
+        sed -i "\|^BBLAYERS += \"${layer_path}\"$|d" "${bblayers_conf}"
 	# If this is a folder that contains sub-layers, remove every child layer under it
 	elif [ -d "${layer_path}" ]; then
 		local child_conf child found
@@ -752,11 +745,7 @@ remove_layer() {
 			[ -f "${child_conf}" ] || continue
 			found=1
 			child="${child_conf%/conf/layer.conf}"
-			if bitbake-layers show-layers 2>/dev/null | grep -Fq "${child}"; then
-				if ! bitbake-layers remove-layer "${child}" >/dev/null 2>&1; then
-					log_warning "Failed to remove layer ${child}"
-				fi
-			fi
+            sed -i "\|^BBLAYERS += \"${child}\"$|d" "${bblayers_conf}"
 			case "${child}" in */meta-rz-codecs) RZ_FEATURE_CODEC="False" ;; esac
 		done
 		[ "${found}" -eq 1 ] || log_warning "No valid sub-layers found under ${layer}"
@@ -840,8 +829,16 @@ setup_conf(){
 	#source poky/oe-init-build-env
 	echo "Env setup completed. pwd = ${PWD}"
 
-	# New style
-	TEMPLATECONF=$PWD/meta-renesas/conf/templates/${MACHINE}/ . ./poky/oe-init-build-env build
+	# New style requires the template to be physically inside a path containing '/conf/templates/'
+	# AND it must be inside a valid Yocto layer (it checks for ../../layer.conf).
+	# Since meta-renesas is just a folder without layer.conf, we must put it inside meta-onekiwi layer.
+	rm -rf "$PWD/meta-renesas/meta-onekiwi/conf/templates/${MACHINE}"
+	mkdir -p "$PWD/meta-renesas/meta-onekiwi/conf/templates/${MACHINE}"
+	cp "$PWD/meta-renesas/meta-rzv2h/docs/template/conf/${MACHINE}/bblayers.conf" "$PWD/meta-renesas/meta-onekiwi/conf/templates/${MACHINE}/bblayers.conf.sample"
+	cp "$PWD/meta-renesas/meta-rzv2h/docs/template/conf/${MACHINE}/local.conf" "$PWD/meta-renesas/meta-onekiwi/conf/templates/${MACHINE}/local.conf.sample"
+	cp "$PWD/meta-renesas/meta-rzv2h/docs/template/conf/${MACHINE}/site.conf" "$PWD/meta-renesas/meta-onekiwi/conf/templates/${MACHINE}/site.conf.sample"
+
+	TEMPLATECONF=$PWD/meta-renesas/meta-onekiwi/conf/templates/${MACHINE}/ . ./poky/oe-init-build-env build
 
 	# Remove templateconf.cfg as it will reference the old workspace directory when installing the eSDK on another host PC
 	rm -f "conf/templateconf.cfg"

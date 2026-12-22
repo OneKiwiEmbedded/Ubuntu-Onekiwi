@@ -402,6 +402,11 @@ check_yocto_artifacts() {
 	local artifacts_dir="$1"
 	local artifacts_path="${artifacts_dir}/${renesas_ubuntu_input_name}"
 
+	if [ -f "${renesas_ubuntu_input_name}" ]; then
+		log_info "Using pre-existing Yocto artifact in current directory: ${renesas_ubuntu_input_name}"
+		return 0
+	fi
+
 	# Check if artifacts dir is exist
 	if [ ! -d "${artifacts_dir}" ]; then
 		log_error "Yocto build directory not found: ${artifacts_dir}"

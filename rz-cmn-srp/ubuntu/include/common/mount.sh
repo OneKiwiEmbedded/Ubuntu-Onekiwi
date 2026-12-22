@@ -74,9 +74,6 @@ copy_script() {
 		return 1
 	fi
 
-	# Change permission
-	chmod a+x ${destination}/${2}
-
 	# Create target folder
 	if [ ! -d "${destination}" ]; then
 		echo "Directory ${destination} does not exist. Creating it..."
@@ -91,6 +88,10 @@ copy_script() {
 
 	# Copy script to target folder
 	cp "${input_folder}" "${destination}" || { echo "Failed to copy ${input_folder}"; return 1; }
+	
+	# Change permission
+	chmod a+x ${destination}/${2}
+	
 	return 0
 
 }

@@ -113,10 +113,10 @@ install_gstreamer() {
 	sudo cp -p $wic_rootfs/etc/xdg/gstomx.conf $rootfs/etc/xdg/
 
 	#lib
-	#sudo rsync -avl $wic_rootfs/usr/lib/gstreamer-1.0/libgstomx.so $rootfs/usr/lib/aarch64-linux-gnu/gstreamer-1.0/
+	sudo rsync -avl $wic_rootfs/usr/lib/gstreamer-1.0/libgstomx.so $rootfs/usr/lib/aarch64-linux-gnu/gstreamer-1.0/
 
 	#----------------------------porting gstreamer1.0-plugin-vspmfilter----------------------------
-	#sudo rsync -avl $wic_rootfs/usr/lib/gstreamer-1.0/libgstvspmfilter.so $rootfs/usr/lib/aarch64-linux-gnu/gstreamer-1.0/
+	sudo rsync -avl $wic_rootfs/usr/lib/gstreamer-1.0/libgstvspmfilter.so $rootfs/usr/lib/aarch64-linux-gnu/gstreamer-1.0/
 
 	#----------------------------porting gstreamer1.0-plugins-base----------------------------
 	#etc 

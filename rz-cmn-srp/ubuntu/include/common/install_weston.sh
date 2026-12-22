@@ -150,18 +150,18 @@ EOF
 	sudo cp $wic_rootfs/usr/lib/pkgconfig/wayland-egl.pc $rootfs/usr/lib/aarch64-linux-gnu/pkgconfig
 
 	#lib -p save the attributes
-	sudo cp -p $wic_rootfs/usr/lib/libEGL.so $rootfs/usr/lib/aarch64-linux-gnu  
-	sudo cp -p $wic_rootfs/usr/lib/libgbm.so $rootfs/usr/lib/aarch64-linux-gnu 
+	sudo cp -d $wic_rootfs/usr/lib/libEGL.so* $rootfs/usr/lib/aarch64-linux-gnu/  
+	sudo cp -d $wic_rootfs/usr/lib/libgbm.so* $rootfs/usr/lib/aarch64-linux-gnu/ 
 	# sudo cp -p $wic_rootfs/usr/lib/libGLESv1_CM.so $rootfs/usr/lib/aarch64-linux-gnu  
-	sudo cp -p $wic_rootfs/usr/lib/libGLESv2.so $rootfs/usr/lib/aarch64-linux-gnu 
+	sudo cp -d $wic_rootfs/usr/lib/libGLESv2.so* $rootfs/usr/lib/aarch64-linux-gnu/ 
 	# sudo cp -p $wic_rootfs/usr/lib/libOpenCL.so $rootfs/usr/lib/aarch64-linux-gnu  
-	# sudo cp -p $wic_rootfs/usr/lib/libwayland-egl.so $rootfs/usr/lib/aarch64-linux-gnu 
+	sudo cp -d $wic_rootfs/usr/lib/libwayland-egl.so* $rootfs/usr/lib/aarch64-linux-gnu/ 
 
 	#----------------------------porting gpu mali libmali.so----------------------------
 	#lib -p save the attributes
 	# sudo cp -pr $wic_rootfs/usr/lib/mali_wayland $rootfs/usr/lib/aarch64-linux-gnu  
 	# sudo cp -pr $wic_rootfs/usr/lib/mali_fbdev $rootfs/usr/lib/aarch64-linux-gnu 
-	# sudo cp -p $wic_rootfs/usr/lib/libmali.so $rootfs/usr/lib/aarch64-linux-gnu 
+	sudo cp -d $wic_rootfs/usr/lib/libmali.so* $rootfs/usr/lib/aarch64-linux-gnu/ 2>/dev/null || true
 
 	#----------------------------porting gpu ko----------------------------
 	# sudo mkdir $rootfs/lib/modules

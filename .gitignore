@@ -1,0 +1,14 @@
+# OneKiwi: build outputs / large inputs - not tracked
+rz-cmn-srp/rootfs/
+rz-cmn-srp/rootfs_qt/
+rz-cmn-srp/artifacts_rootfs_source/
+rz-cmn-srp/qt_rootfs_source/
+rz-cmn-srp/yocto_rzcmn_board/
+rz-cmn-srp/*.tar.bz2
+rz-cmn-srp/*.tar.gz
+rz-cmn-srp/*.zip
+rz-cmn-srp/RTK0EF0045Z*
+rz-cmn-srp/ubuntu-image*
+rz-cmn-srp/libtvm_runtime.so
+*.wic
+*.wic.gz

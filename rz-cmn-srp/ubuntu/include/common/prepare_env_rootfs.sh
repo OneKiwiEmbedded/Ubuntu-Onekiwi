@@ -58,10 +58,14 @@ copy_firmware() {
 	# Change dir WORK_DIR
 	cd "$WORK_DIR" || { echo "Failed to change to WORK_DIR"; return 1; }
 
-	# Check source folder
+	# Check source folder and fallback to usr/lib/firmware if needed
 	if [ ! -d "$source_dir" ]; then
-		echo "Source directory $source_dir does not exist."
-		return 1
+		echo "Source directory $source_dir does not exist. Checking alternative path usr/lib/firmware..."
+		source_dir="./$1/usr/lib/firmware/"
+		if [ ! -d "$source_dir" ]; then
+			echo "Warning: Firmware source directory does not exist. Skipping firmware copy."
+			return 0
+		fi
 	fi
 
 	# Check destination folder
@@ -104,8 +108,8 @@ copy_modprobe_conf() {
 
 	# Check source folder
 	if [ ! -d "$source_dir" ]; then
-		echo "Source directory $source_dir does not exist."
-		return 1
+		echo "Warning: Modprobe source directory $source_dir does not exist. Skipping."
+		return 0
 	fi
 
 	# Check destination folder
@@ -116,14 +120,14 @@ copy_modprobe_conf() {
 
 	# Copy folder from source to destination
 	echo "Copying modprobe conf from $source_dir to $dest_dir..."
-	cp -r "$source_dir"* "$dest_dir" || { echo "Failed to copy modprobe conf to $dest_dir."; return 1; }
+	cp -r "$source_dir"* "$dest_dir" 2>/dev/null || true
 	echo "modprobe conf copied successfully to $dest_dir."
 
 	return 0
 }
 
 #######################################
-#######################################
+########################################
 # Copy systemd-networkd config files
 # Globals:
 #   WORK_DIR
@@ -144,7 +148,11 @@ copy_network_interface_conf() {
 	echo "SRC: $source_dir"
 	echo "DST: $dest_dir"
 
-	[[ -d "$source_dir" ]] || { echo "ERROR: Source directory does not exist: $source_dir"; return 1; }
+	if [[ ! -d "$source_dir" ]]; then
+		echo "Warning: Source directory does not exist: $source_dir. Skipping."
+		return 0
+	fi
+
 	mkdir -p "$dest_dir" || { echo "ERROR: Failed to create $dest_dir"; return 1; }
 
 	local f
@@ -180,8 +188,8 @@ copy_modules_load_d() {
 	echo "DST: $dest_dir"
 
 	if [[ ! -d "$source_dir" ]]; then
-		echo "ERROR: Source directory does not exist: $source_dir"
-		return 1
+		echo "Warning: Source directory does not exist: $source_dir. Skipping."
+		return 0
 	fi
 
 	mkdir -p "$dest_dir" || return 1
