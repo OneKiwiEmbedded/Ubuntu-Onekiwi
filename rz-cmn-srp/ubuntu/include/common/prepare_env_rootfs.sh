@@ -123,6 +123,23 @@ copy_modprobe_conf() {
 	cp -r "$source_dir"* "$dest_dir" 2>/dev/null || true
 	echo "modprobe conf copied successfully to $dest_dir."
 
+	# Yocto (scarthgap) installs KERNEL_MODULE_PROBECONF files in
+	# /usr/lib/modprobe.d (e.g. v4l2loopback.conf, uvcs_drv.conf).
+	# Copy them without overwriting files the Ubuntu rootfs already has.
+	usr_source_dir="./$1/usr/lib/modprobe.d"
+	usr_dest_dir="./$2/usr/lib/modprobe.d"
+	if [ -d "$usr_source_dir" ]; then
+		mkdir -p "$usr_dest_dir" || { echo "Failed to create $usr_dest_dir"; return 1; }
+		for f in "$usr_source_dir"/*.conf; do
+			[ -e "$f" ] || continue
+			if [ -e "$usr_dest_dir/$(basename "$f")" ]; then
+				echo "Keeping Ubuntu $usr_dest_dir/$(basename "$f")"
+			else
+				cp -p "$f" "$usr_dest_dir/" && echo "Copied $(basename "$f") to $usr_dest_dir"
+			fi
+		done
+	fi
+
 	return 0
 }
 
