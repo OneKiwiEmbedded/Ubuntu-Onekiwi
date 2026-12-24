@@ -23,8 +23,13 @@ source_env(){
 		. ${SCRIPT_DIR}/include/ubuntu_lxde/prepare_rootfs_qt.sh
 		. ${SCRIPT_DIR}/include/ubuntu_lxde/prepare_conf.sh
 		. ${SCRIPT_DIR}/include/ubuntu_lxde/create_swap.sh
+	elif [ "$UBUNTU_TYPE" = "DEBIAN" ]; then
+		. ${SCRIPT_DIR}/include/ubuntu_core/prepare_rootfs.sh
+		. ${SCRIPT_DIR}/include/debian_core/prepare_debian_base.sh
+		. ${SCRIPT_DIR}/include/debian_core/prepare_conf.sh
+		. ${SCRIPT_DIR}/include/debian_core/install_board.sh
 	else
-		echo "Invalid value passed for UBUNTU_TYPE . Set UBUNTU_TYPE to proper value (CORE / LXDE) in config.ini file."
+		echo "Invalid value passed for UBUNTU_TYPE . Set UBUNTU_TYPE to proper value (CORE / LXDE / DEBIAN) in config.ini file."
 		exit 1
 	fi
 }
@@ -396,6 +401,36 @@ main_ubuntu_lxde(){
 	fi
 }
 
+# Main function for debian core (minimal Debian, no GUI)
+main_debian_core(){
+	local step
+	local debian_script_path="/script/debian_core"
+
+	for step in \
+		"debian_check_yocto_rootfs" \
+		"debian_base_prepare" \
+		"debian_set_config" \
+		"chroot_run_1_script ${debian_script_path} apt_install_base.sh" \
+		"chroot_run_1_script ${debian_script_path} set_password.sh" \
+		"prepare_rootfs" \
+		"debian_install_drp" \
+		"debian_install_isp" \
+		"chroot_run_1_script ${debian_script_path} check_libraries.sh" \
+		"debian_set_config_final" \
+		"debian_verify_rootfs" \
+		"package_rootfs" \
+		"create_wic" \
+		"move_ubuntu_to_yocto_output"
+	do
+		log_info "debian-core: ${step}"
+		if ! ${step}; then
+			log_error "debian-core: '${step}' failed."
+			exit 1
+		fi
+	done
+	log_info "debian-core: finished"
+}
+
 # Ensure the Yocto artifacts exist at the specified path
 # Usage: check_yocto_artifacts <yocto_artifacts_dir>
 check_yocto_artifacts() {
@@ -450,6 +485,16 @@ run_ubuntu_build() {
 			source_env
 			main_ubuntu_lxde
 			;;
+		debian-core)
+			UBUNTU_TYPE="DEBIAN"
+			OUTPUT_ROOTFS="debian-core-image"
+			OUTPUT_WIC="debian-core-image.wic"
+
+			source_env
+			check_rootfs_not_mounted || exit 1
+			cleanup_ubuntu_artifacts
+			main_debian_core
+			;;
 		all-ubuntu-images)
 			UBUNTU_TYPE="CORE"
 			OUTPUT_ROOTFS="ubuntu-core-image"
@@ -469,7 +514,7 @@ run_ubuntu_build() {
 			main_ubuntu_lxde
 			;;
 		*)
-			echo "Unknown UBUNTU_TYPE: $ubuntu_type. Please set it to CORE, LXDE, or ALL."
+			echo "Unknown UBUNTU_TYPE: $ubuntu_type. Use ubuntu-core, ubuntu-lxde, all-ubuntu-images or debian-core."
 			return 1
 			;;
 	esac

@@ -1,0 +1,9 @@
+# DHCP on both Ethernet ports (end0, end1)
+[Match]
+Name=end* eth*
+
+[Link]
+RequiredForOnline=no
+
+[Network]
+DHCP=yes
