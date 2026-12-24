@@ -59,6 +59,8 @@ debian_set_config_final() {
 	# Every board must create its own SSH host keys and machine-id
 	rm -f rootfs/etc/ssh/ssh_host_*
 	: > rootfs/etc/machine-id
+	# systemd takes the ID from this file when /etc/machine-id is empty
+	rm -f rootfs/var/lib/dbus/machine-id
 
 	rm -f rootfs/etc/resolv.conf
 	ln -s ../run/systemd/resolve/stub-resolv.conf rootfs/etc/resolv.conf
